@@ -1,0 +1,102 @@
+#include <TFT_eSPI.h>
+#include <IRremote.hpp>
+
+TFT_eSPI tft = TFT_eSPI();
+
+#define IR_PIN 4
+
+#define BTN_UP 5
+#define BTN_DOWN 6
+#define BTN_SELECT 7
+#define BTN_BACK 15
+
+int menuIndex = 0;
+
+String menuItems[] = {
+  "Scan IR",
+  "Saved",
+  "Orca",
+  "Settings"
+};
+
+void drawMenu() {
+
+  tft.fillScreen(TFT_BLACK);
+  tft.setTextColor(TFT_WHITE);
+
+  tft.setCursor(40,20);
+  tft.println("Mini Orca");
+
+  for(int i=0;i<4;i++){
+
+    if(i == menuIndex)
+      tft.setTextColor(TFT_GREEN);
+    else
+      tft.setTextColor(TFT_WHITE);
+
+    tft.setCursor(20,60 + (i*20));
+    tft.println(menuItems[i]);
+  }
+}
+
+void setup() {
+
+  pinMode(BTN_UP, INPUT_PULLUP);
+  pinMode(BTN_DOWN, INPUT_PULLUP);
+  pinMode(BTN_SELECT, INPUT_PULLUP);
+  pinMode(BTN_BACK, INPUT_PULLUP);
+
+  tft.init();
+  tft.setRotation(1);
+
+  Serial.begin(115200);
+
+  IrReceiver.begin(IR_PIN);
+
+  drawMenu();
+}
+
+void loop() {
+
+  if(!digitalRead(BTN_UP)){
+    menuIndex--;
+    if(menuIndex < 0) menuIndex = 3;
+    drawMenu();
+    delay(200);
+  }
+
+  if(!digitalRead(BTN_DOWN)){
+    menuIndex++;
+    if(menuIndex > 3) menuIndex = 0;
+    drawMenu();
+    delay(200);
+  }
+
+  if(!digitalRead(BTN_SELECT)){
+
+    if(menuIndex == 0){
+
+      tft.fillScreen(TFT_BLACK);
+      tft.setCursor(20,60);
+      tft.println("Waiting IR...");
+
+      while(true){
+
+        if(IrReceiver.decode()){
+
+          unsigned long code = IrReceiver.decodedIRData.decodedRawData;
+
+          Serial.println(code);
+
+          tft.fillScreen(TFT_BLACK);
+          tft.setCursor(20,60);
+          tft.println("Signal received!");
+
+          delay(2000);
+          drawMenu();
+          break;
+        }
+      }
+    }
+  }
+}
